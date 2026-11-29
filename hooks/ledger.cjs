@@ -11,7 +11,7 @@ function within(root, file) {
   const relative = path.relative(root, file);
   return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
 }
-function text(value) { return String(value).replace(/[\r\n]/g, ' ').replace(/[<>`|]/g, c => `&#${c.charCodeAt(0)};`); }
+function text(value) { return String(value).replace(/[\r\n]/g, ' ').replace(/[&<>`|]/g, c => `&#${c.charCodeAt(0)};`); }
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function record(event, projectRoot) {
@@ -21,12 +21,16 @@ async function record(event, projectRoot) {
   const session = required(event.session_id, 'session_id');
   const id = required(event.tool_use_id, 'tool_use_id');
   const target = path.resolve(event.cwd || root, required(event.tool_input?.file_path, 'tool_input.file_path'));
-  if (!within(root, target)) return 'ignored-outside';
-  const relative = path.relative(root, target).replaceAll(path.sep, '/');
+  const lexicalRoot = path.resolve(projectRoot);
+  if (!within(lexicalRoot, target) && !within(root, target)) return 'ignored-outside';
+  let relative = path.relative(within(lexicalRoot, target) ? lexicalRoot : root, target).replaceAll(path.sep, '/');
   // Generated output must never create new ledger records.
   if (relative.toLowerCase() === 'docs/decisions.md' || relative.toLowerCase().startsWith('.autoledger/')) return 'ignored-ledger';
   // Check physical path too, so an in-project link cannot disguise an external file.
-  if (!within(root, fs.realpathSync(target))) return 'ignored-outside';
+  const physicalTarget = fs.realpathSync(target);
+  if (!within(root, physicalTarget)) return 'ignored-outside';
+  relative = path.relative(root, physicalTarget).replaceAll(path.sep, '/');
+  if (relative.toLowerCase() === 'docs/decisions.md' || relative.toLowerCase().startsWith('.autoledger/')) return 'ignored-ledger';
   const docs = path.join(root, 'docs');
   fs.mkdirSync(docs, {recursive: true});
   if (fs.lstatSync(docs).isSymbolicLink() || !within(root, fs.realpathSync(docs))) throw new Error('Unsafe docs directory');
@@ -50,7 +54,7 @@ async function record(event, projectRoot) {
     const key = crypto.createHash('sha256').update(JSON.stringify([session, id])).digest('hex');
     const marker = `<!-- autoledger:${key} -->`;
     const previous = fs.existsSync(ledger) ? fs.readFileSync(ledger, 'utf8') : '# AutoLedger decisions\n\n';
-    if (previous.split('\n').includes(marker)) return 'duplicate';
+    if (previous.split(/\r?\n/).includes(marker)) return 'duplicate';
     const entry = `${marker}\n## ${text(id)}\n\n- 시각: ${new Date().toISOString()}\n- 세션: ${text(session)}\n- 도구: ${text(event.tool_name)}\n- 파일: ${text(relative)}\n- 내용: [System] 파일이 수정되었습니다\n- Why: 첫 마일스톤에서는 생성하지 않음\n\n`;
     // One atomic replacement stores both the record and its deduplication marker.
     // Existing content is preserved; a separate index cannot drift from the ledger.

@@ -79,3 +79,40 @@ test('parallel CLI writers preserve ten distinct events and deduplicate replays'
   });
   await Promise.all(Array.from({length:20},(_,i)=>run(i%10)));assert.equal(count(root),10);
 });
+test('F1: a junction project root records in the canonical project',async t=>{
+  const base=fixture(t);const alias=path.join(base,'alias');
+  const real=path.join(base,'real');fs.mkdirSync(real);fs.mkdirSync(path.join(real,'demo'));
+  fs.writeFileSync(path.join(real,'demo/sample.cpp'),'int value = 1;');
+  try { fs.symlinkSync(real,alias,process.platform==='win32'?'junction':'dir'); }
+  catch(err) {
+    if(['EPERM','EACCES'].includes(err.code)) { t.skip('Environment disallows junction/symlink creation'); return; }
+    throw err;
+  }
+  t.after(()=>{if(fs.existsSync(alias))fs.unlinkSync(alias);});
+  assert.equal(await record(event(alias),alias),'recorded');
+  assert.equal(count(real),1);assert.match(ledger(real),/demo\/sample.cpp/);
+});
+test('F4: CRLF ledger replay preserves bytes without duplicates',async t=>{
+  const root=fixture(t);await record(event(root),root);
+  const crlf=ledger(root).replace(/\r?\n/g,'\r\n');fs.writeFileSync(path.join(root,'docs/decisions.md'),crlf);
+  assert.equal(await record(event(root),root),'duplicate');assert.equal(ledger(root),crlf);assert.equal(count(root),1);
+});
+test('F10: Write event records through stdin CLI',t=>{
+  const root=fixture(t);
+  const run=spawnSync(process.execPath,[script],{input:JSON.stringify({...event(root),tool_name:'Write'}),encoding:'utf8',env:{...process.env,CLAUDE_PROJECT_DIR:root}});
+  assert.equal(run.status,0);assert.match(ledger(root),/- 도구: Write/);
+});
+test('F9: literal HTML entities in paths retain their meaning',async t=>{
+  const root=fixture(t);fs.writeFileSync(path.join(root,'demo/a&#60;.cpp'),'int value=0;');
+  await record(event(root,'entity','demo/a&#60;.cpp'),root);
+  assert.match(ledger(root),/a&#38;#60;\.cpp/);
+});
+test('F1 unit: canonical root and target are compared after resolving an alias',async t=>{
+  const root=fixture(t), alias=root+'-alias';const realpath=fs.realpathSync;
+  t.mock.method(fs,'realpathSync',value=>{
+    const v=String(value);
+    return realpath(v===alias || v.startsWith(alias+path.sep) ? root+v.slice(alias.length) : v);
+  });
+  assert.equal(await record(event(alias),alias),'recorded');
+  assert.equal(count(root),1);assert.match(ledger(root),/demo\/sample.cpp/);
+});

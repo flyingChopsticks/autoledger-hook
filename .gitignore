@@ -3,3 +3,7 @@ node_modules/
 docs/decisions.md
 evidence/
 .claude/settings.local.json
+inspection-original.md
+*.log
+.env
+.env.*
