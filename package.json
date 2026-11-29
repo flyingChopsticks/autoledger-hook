@@ -1,0 +1,8 @@
+{
+  "name": "autoledger-hook",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Milestone 1: deterministic change-event ledger for Claude Code",
+  "scripts": { "test": "node --test tests/ledger.test.cjs" },
+  "engines": { "node": ">=18" }
+}

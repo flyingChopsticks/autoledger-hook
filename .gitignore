@@ -1,0 +1,5 @@
+node_modules/
+.autoledger/
+docs/decisions.md
+evidence/
+.claude/settings.local.json

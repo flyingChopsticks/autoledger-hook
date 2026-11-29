@@ -1,0 +1,11 @@
+이 프로젝트는 AutoLedger Hook 실습 과제의 첫 마일스톤 MVP입니다. 다음 순서로 실제 검증 후 Inspection을 해 주세요. 실행하지 못한 항목은 성공했다고 쓰지 마세요.
+
+1. README.md, package.json, hooks/ledger.cjs, tests/ledger.test.cjs, .claude/settings.json을 읽으세요. 현재 작업 경로, git rev-parse HEAD, node --version, Claude Code 버전을 확인하여 evidence/environment.txt에 남기세요. 이 폴더 또는 이 저장소의 worktree에서만 작업하세요.
+2. node --test tests/ledger.test.cjs를 실행해 출력과 종료 코드를 evidence/claude-tests.txt에 저장하세요. 이 결과는 합성 이벤트 테스트임을 표시하세요.
+3. 실제 Hook 설정이 로딩됐는지 확인하세요. 설정에 호환성 문제가 있으면 원인과 변경 diff를 기록하고 필요한 최소 변경만 하세요. 변경한 설정이 현재 세션에 반영되지 않으면 새 세션이 필요하다고 알려 주세요.
+4. demo/sample.cpp를 Read로 확인한 후 반드시 Edit 도구로 milestone_value의 반환값을 1부터 10까지 순차적으로 바꾸세요. 시작 값이 0이 아니면 기존 값에서 10회 연속 증가시키세요. 각 호출을 개별 실행하고 shell 파일 쓰기로 대체하지 마세요. docs/decisions.md는 직접 생성하거나 내용을 채우지 마세요. Hook이 생성한 기록을 읽어 이번 세션의 실제 수정 이벤트 10개에 대응하는 고유 기록 10개가 생겼는지 확인하세요. 검증 중 다른 파일에 대한 Write/Edit 기록은 별도로 구분하세요.
+5. 실제 이벤트 ID와 기록 ID, 시각, 파일 경로의 대응을 확인할 수 있는 증거를 evidence/claude-integration.md에 남기세요. 입력 이벤트를 직접 만들어 Hook에 넣은 결과를 실제 하네스 연동 성공으로 보고하지 마세요. 실제 이벤트를 확인할 수 없으면 한계를 명시하세요.
+6. 구현과 테스트를 Inspection하세요. 누락, 중복, 원장 재귀, 실패 표시, 동시 실행, 경로 처리, 미검증 범위를 검토하세요. 발견한 문제를 임의로 고치기 전에 결과를 먼저 작성하세요.
+7. 최종 Inspection 결과를 inspection-original.md에 Markdown으로 직접 작성하세요. 검사 대상 커밋, 수행 명령/종료 코드, 발견 사항(심각도와 파일 위치), 각 마일스톤의 PASS/FAIL/NOT VERIFIED, Disclaimer를 포함하세요. 이 파일은 제출할 Agent 원문이므로 생성 후 요약·재작성하지 마세요. 기록에 실제 실행 사실만 쓰세요.
+
+일반 대화에서 코드를 읽기만 한 경우에는 실제 Claude Code Hook 통합 검증으로 간주하지 않습니다. 외부 배포나 GitHub 업로드는 하지 마세요.
